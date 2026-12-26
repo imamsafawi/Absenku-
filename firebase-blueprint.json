@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Profil guru yang memiliki ruang kerja absensi pribadi.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID milik guru."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan guru (1-100 karakter)."
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Nama sekolah opsional (0-120 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil dari server (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari server (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Kelas atau rombongan belajar yang dikelola oleh guru.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik kelas."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama kelas, misalnya VII-A atau X IPA 1 (1-60 karakter)."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Mata pelajaran atau keterangan wali kelas (0-80 karakter)."
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Tahun ajaran, misalnya 2026/2027 (0-30 karakter)."
+        },
+        "colorIndex": {
+          "type": "integer",
+          "description": "Indeks warna kartu kelas (0-5)."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Jumlah siswa terdaftar di kelas (0-200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan kelas (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir kelas (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "name", "colorIndex", "studentCount", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Data siswa dalam sebuah kelas.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID guru pemilik data."
+        },
+        "classId": {
+          "type": "string",
+          "description": "ID dokumen kelas induk."
+        },
+        "nis": {
+          "type": "string",
+          "description": "Nomor Induk Siswa opsional (0-30 karakter)."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nama lengkap siswa (1-100 karakter)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["L", "P"],
+          "description": "Jenis kelamin siswa: L (Laki-laki) atau P (Perempuan)."
+        },
+        "guardianPhone": {
+          "type": "string",
+          "description": "Nomor telepon orang tua/wali opsional (0-25 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penambahan siswa (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir siswa (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "classId", "fullName", "gender", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan kehadiran harian seorang siswa pada tanggal tertentu.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID guru pemilik catatan."
+        },
+        "classId": {
+          "type": "string",
+          "description": "ID dokumen kelas induk."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "ID dokumen siswa."
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama siswa terdenormalisasi untuk tampilan laporan cepat (1-100 karakter)."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Tanggal absensi dalam format ISO yyyy-MM-dd."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["HADIR", "SAKIT", "IZIN", "ALPA"],
+          "description": "Status kehadiran siswa."
+        },
+        "note": {
+          "type": "string",
+          "description": "Catatan/keterangan tambahan opsional (0-200 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama dari server (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari server (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "classId", "studentId", "studentName", "dateKey", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Profil pribadi guru."
+    },
+    "/users/{userId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "Daftar kelas yang dikelola oleh guru."
+    },
+    "/users/{userId}/classes/{classId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Daftar siswa di dalam kelas tertentu."
+    },
+    "/users/{userId}/classes/{classId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Catatan kehadiran harian siswa per kelas dengan ID deterministik yyyyMMdd_studentId."
+    }
+  }
+}

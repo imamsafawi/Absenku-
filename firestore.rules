@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTeacherProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSchoolClass(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() <= 80)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 30)) &&
+             data.colorIndex is int && data.colorIndex >= 0 && data.colorIndex <= 5 &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 200 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudent(data, userId, classId) {
+      return data.userId is string && data.userId == userId &&
+             data.classId is string && data.classId == classId &&
+             (!('nis' in data) || (data.nis is string && data.nis.size() <= 30)) &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.gender is string && data.gender in ['L', 'P'] &&
+             (!('guardianPhone' in data) || (data.guardianPhone is string && data.guardianPhone.size() <= 25)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceRecord(data, userId, classId) {
+      return data.userId is string && data.userId == userId &&
+             data.classId is string && data.classId == classId &&
+             data.studentId is string && isValidId(data.studentId) &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             isValidDateKey(data.dateKey) &&
+             data.status is string && data.status in ['HADIR', 'SAKIT', 'IZIN', 'ALPA'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'schoolName', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidTeacherProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidTeacherProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /classes/{classId} {
+        allow get: if isOwner(userId) && isValidId(classId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'colorIndex', 'studentCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'subject', 'academicYear', 'colorIndex', 'studentCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidSchoolClass(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         isValidSchoolClass(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subject', 'academicYear', 'colorIndex', 'studentCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(classId);
+
+        match /students/{studentId} {
+          allow get: if isOwner(userId) && isValidId(classId) && isValidId(studentId);
+          allow list: if isOwner(userId) && isValidId(classId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(classId) &&
+                           isValidId(studentId) &&
+                           incoming().keys().hasAll(['userId', 'classId', 'fullName', 'gender', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'classId', 'nis', 'fullName', 'gender', 'guardianPhone', 'createdAt', 'updatedAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           isValidStudent(incoming(), userId, classId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/classes/$(classId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(classId) &&
+                           isValidId(studentId) &&
+                           isValidStudent(incoming(), userId, classId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().classId == existing().classId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['nis', 'fullName', 'gender', 'guardianPhone', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(classId) && isValidId(studentId);
+        }
+
+        match /attendance/{recordId} {
+          allow get: if isOwner(userId) && isValidId(classId) && isValidId(recordId);
+          allow list: if isOwner(userId) && isValidId(classId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(classId) &&
+                           isValidId(recordId) &&
+                           incoming().keys().hasAll(['userId', 'classId', 'studentId', 'studentName', 'dateKey', 'status', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'classId', 'studentId', 'studentName', 'dateKey', 'status', 'note', 'createdAt', 'updatedAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           isValidAttendanceRecord(incoming(), userId, classId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/classes/$(classId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(classId) &&
+                           isValidId(recordId) &&
+                           isValidAttendanceRecord(incoming(), userId, classId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().classId == existing().classId &&
+                           incoming().studentId == existing().studentId &&
+                           incoming().dateKey == existing().dateKey &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'status', 'note', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(classId) && isValidId(recordId);
+        }
+      }
+    }
+  }
+}

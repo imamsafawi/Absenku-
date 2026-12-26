@@ -1,0 +1,6 @@
+{
+  "name": "AbsenKu",
+  "description": "Sistem absensi siswa untuk mencatat kehadiran harian, mengelola kelas, dan memantau rekap kehadiran secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">AbsenKu</string>
+    <string name="app_tagline">Catat kehadiran siswa lebih cepat, rapi, dan tersimpan aman di cloud.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_attendance">Absensi</string>
+    <string name="nav_classes">Kelas</string>
+    <string name="nav_reports">Rekap</string>
+    <string name="btn_sign_in_google">Masuk dengan Google</string>
+    <string name="btn_sign_out">Keluar</string>
+    <string name="btn_cancel">Batal</string>
+    <string name="btn_save">Simpan</string>
+    <string name="btn_delete">Hapus</string>
+    <string name="btn_add_class">Tambah Kelas</string>
+    <string name="btn_add_student">Tambah Siswa</string>
+    <string name="btn_bulk_add">Tambah Massal</string>
+    <string name="btn_mark_all_present">Hadir Semua</string>
+    <string name="btn_share_report">Bagikan Laporan</string>
+    <string name="cd_auth_hero">Ilustrasi buku absensi kelas</string>
+    <string name="cd_empty_classroom">Ilustrasi meja kelas siap digunakan</string>
+    <string name="cd_profile">Profil guru</string>
+    <string name="cd_prev_day">Hari sebelumnya</string>
+    <string name="cd_next_day">Hari berikutnya</string>
+    <string name="cd_pick_date">Pilih tanggal</string>
+    <string name="cd_search">Cari siswa</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_share">Bagikan laporan</string>
+    <string name="cd_add_note">Tambah catatan</string>
+    <string name="cd_more_options">Opsi lainnya</string>
+</resources>
